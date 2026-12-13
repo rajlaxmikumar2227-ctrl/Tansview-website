@@ -254,6 +254,7 @@ footer h4{font:700 12.5px/1 var(--f-body);letter-spacing:.14em;text-transform:up
 #dropFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .glay{position:relative;z-index:3;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px 16px 70px}
 .gstage{position:relative;width:250px;height:280px;flex:none}
+.intro.nobot #introBot,.intro.nobot .gbub{display:none}.intro.nobot .gstage{height:90px!important}
 .gstage canvas{width:100%;height:100%;display:block}
 .gbub{position:absolute;left:62%;top:6%;padding:10px 15px;border-radius:18px 18px 18px 6px;background:linear-gradient(160deg,#ffffff,#e4eaff);color:#1b2353;font:800 16px/1.2 var(--f-display);font-stretch:106%;white-space:nowrap;box-shadow:0 14px 28px -14px rgba(0,0,0,.6),inset 0 -3px 0 rgba(120,140,220,.25);transform-origin:0 100%;transform:scale(0);opacity:0;max-width:min(270px,64vw);white-space:normal;width:max-content;text-align:left}
 .gcard{position:relative;width:min(420px,100%);padding:22px 22px 18px;border-radius:30px;background:linear-gradient(160deg,var(--clay-1),var(--clay-2));box-shadow:var(--clay-sh),inset 0 2px 0 var(--clay-in),inset 0 -6px 14px var(--clay-dk);border:1px solid var(--clay-edge);text-align:center}
@@ -2294,7 +2295,8 @@ function runIntro(done){
   try { sessionStorage.setItem('tv-intro', '1'); } catch(e) {}
   window.__tvIntro = true; document.documentElement.style.overflow = 'hidden'; if (lenis) lenis.stop();
   const fx = DropFx($('#dropFx')), S = fx.S;
-  const m = makeMascot($('#introBot'), {dist:5.4, intro:true}), B = m && m.bot;
+  /* Tanveer: no bouncing bot in the opening, only the drop and the language card */
+  el.classList.add('nobot'); const m = null, B = null;
   if (B) B.group.visible = false;
   let ended = false, tl = null, L = gLang();
   const feet = () => m ? m.screen(0, 0.04, 0) : (r => [r.left + r.width / 2, r.bottom - 20])(stage.getBoundingClientRect());
@@ -2317,7 +2319,7 @@ function runIntro(done){
       .to(B.group.scale, {x:1, y:1, z:1, duration:1.5, ease:'elastic.out(1,0.42)'}, '<')
       .add(() => { B.boing(2.2); }, '<+0.15');
     tl.add(() => { if (S.pud) gsap.to(S.pud, {rx:22, ry:6, a:0, duration:.9, ease:'power2.inOut'}); }, '<+0.2')
-      .add(() => { say(chosen ? GT[L].hey : 'Hi!'); if (m) { m.set('hi', 2.4); m.sparkle(); } }, '<+0.5');
+      .add(() => { if (m) { say(chosen ? GT[L].hey : 'Hi!'); m.set('hi', 2.4); m.sparkle(); } }, '<+0.5');
   }
   /* Tansy turns back into a drop, it plops, the site opens softly from the splash */
   function exit(fast){
