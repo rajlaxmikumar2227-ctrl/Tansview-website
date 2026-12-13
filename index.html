@@ -2431,7 +2431,7 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
   const L = () => LG[LANG] || LG.en;
   const memSec = () => parseRoute()[1] === 'members';
   /* Continue with Google: needs GOOGLE_CLIENT_ID from Google Cloud (Web client, origin = the live site) */
-  const GOOGLE_CLIENT_ID = '';
+  const GOOGLE_CLIENT_ID = '620516934475-ubeaa5nueenkpg52pe88ukpu10lim0hv.apps.googleusercontent.com';
   let viaGoogle = false, gsiOn = false;
   function gsiStart(){ const box = $('#lgGoogle'); if (gsiOn || !box || !GOOGLE_CLIENT_ID || /claude\.ai|claudeusercontent|claude\.site/.test(location.hostname)) return; gsiOn = true;
     const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
