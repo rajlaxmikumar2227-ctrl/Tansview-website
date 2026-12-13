@@ -1158,6 +1158,7 @@ footer .risk{margin-top:44px;padding-top:28px;border-top:1px solid var(--line);c
     <span class="kicker" id="lgKick">Free courses</span>
     <h2 id="lgTitle">Log in to start learning</h2>
     <p class="lgsub" id="lgSub">Free lessons, in order. Tell us who you are so Tansy can guide you.</p>
+    <div class="lggoogle" id="lgGoogle" hidden></div><p class="lgor" id="lgOr" hidden><span>or fill in your details</span></p>
     <label class="lgf"><span id="lgLName">Your name</span><input id="lgName" name="name" autocomplete="name" maxlength="60" required></label>
     <label class="lgf"><span id="lgLEmail">Email</span><input id="lgEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="90" required></label>
     <label class="lgf"><span id="lgLPhone">Phone number</span><span class="lgph"><select id="lgCc" aria-label="Country code"><option value="+91">+91 IN</option><option value="+971">+971 AE</option><option value="+966">+966 SA</option><option value="+974">+974 QA</option><option value="+965">+965 KW</option><option value="+968">+968 OM</option><option value="+973">+973 BH</option><option value="+44">+44 UK</option><option value="+1">+1 US</option><option value="+65">+65 SG</option><option value="+61">+61 AU</option></select><input id="lgPhone" name="tel" type="tel" autocomplete="tel-national" inputmode="numeric" maxlength="14" required></span></label>
@@ -1316,6 +1317,8 @@ body::before{opacity:.8}
 
 .lgate{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:110px 16px 90px;overflow-y:auto;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .lgate[hidden]{display:none}
+.lggoogle{display:flex;justify-content:center;min-height:44px;margin:4px 0 2px}.lggoogle[hidden],.lgor[hidden]{display:none}
+.lgor{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:12.5px;margin:4px 0}.lgor::before,.lgor::after{content:'';flex:1;height:1px;background:var(--line-2)}
 .comlock{padding:34px 24px;display:grid;gap:12px;justify-items:center;text-align:center}.comlock[hidden]{display:none}
 .clk{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--grad);color:#fff}
 .comlock b{font:800 22px/1.25 var(--f-head,var(--f-body));letter-spacing:-.01em}.comlock p{color:var(--ink-2);font-size:15px;max-width:48ch}
@@ -2291,7 +2294,8 @@ function DropFx(cv){
 function runIntro(done){
   const el = $('#intro'), stage = $('#gstage'), bub = $('#gbub'), cLang = $('#gLang'), skip = $('#iskip');
   const chosen = store.get('tv-gl', false); let seen = false; try { seen = sessionStorage.getItem('tv-intro') === '1'; } catch(e) {}
-  if (seen || reduce || !hasG) { el.classList.add('gone'); done(); return; }
+  /* Tanveer: no opening animation, the site opens straight away */
+  if (true || seen || reduce || !hasG) { el.classList.add('gone'); done(); return; }
   try { sessionStorage.setItem('tv-intro', '1'); } catch(e) {}
   window.__tvIntro = true; document.documentElement.style.overflow = 'hidden'; if (lenis) lenis.stop();
   const fx = DropFx($('#dropFx')), S = fx.S;
@@ -2426,9 +2430,18 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
   const logged = () => { const l = store.get('tv-login', null); return !!(l && l.name && l.email); };
   const L = () => LG[LANG] || LG.en;
   const memSec = () => parseRoute()[1] === 'members';
+  /* Continue with Google: needs GOOGLE_CLIENT_ID from Google Cloud (Web client, origin = the live site) */
+  const GOOGLE_CLIENT_ID = '';
+  let viaGoogle = false, gsiOn = false;
+  function gsiStart(){ const box = $('#lgGoogle'); if (gsiOn || !box || !GOOGLE_CLIENT_ID || /claude\.ai|claudeusercontent|claude\.site/.test(location.hostname)) return; gsiOn = true;
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => { try { google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID, callback:r => gsiDone(r.credential), ux_mode:'popup', auto_select:false}); google.accounts.id.renderButton(box, {theme:'filled_black', size:'large', shape:'pill', text:'continue_with', logo_alignment:'left', width:Math.min(380, Math.max(240, box.clientWidth || 320))}); box.hidden = false; $('#lgOr').hidden = false; } catch(e) {} };
+    document.head.appendChild(sc); }
+  function gsiDone(cred){ try { const b = cred.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), p = JSON.parse(decodeURIComponent([...atob(b)].map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''))); if (!p.email) return;
+    nm.value = String(p.name || p.email.split('@')[0]).slice(0, 60); em.value = String(p.email).toLowerCase(); viaGoogle = true; form.requestSubmit(); } catch(e) {} }
   function prefill(){ const l = store.get('tv-login', null); if (!l) return; if (l.name && !nm.value) nm.value = l.name; if (l.email && !em.value) em.value = l.email; const m = String(l.phone || '').match(/^(\+\d+)\s+(\d+)$/); if (m) { if ([...cc.options].some(o => o.value === m[1])) cc.value = m[1]; if (!ph.value) ph.value = m[2]; } }
   function texts(r){ const t = L(), mm = memSec(); $('#lgKick').textContent = t.mem; $('#lgTitle').textContent = mm ? t.mtitle : t.title; $('#lgSub').textContent = mm ? t.subM : t.sub; $('#lgLName').textContent = t.name; $('#lgLEmail').textContent = t.email; $('#lgLPhone').textContent = t.phone; go.textContent = t.go; $('#lgNote').textContent = t.note; $('#lgBack').textContent = t.back; }
-  function open(r){ texts(r); prefill(); if (!gate.hidden) return; stopTansy(); gate.hidden = false; err.textContent = '';
+  function open(r){ texts(r); prefill(); gsiStart(); if (!gate.hidden) return; stopTansy(); gate.hidden = false; err.textContent = '';
     if (hasG) { gsap.fromTo(gate, {opacity:0}, {opacity:1, duration:.8, ease:'power2.out', clearProps:'opacity'}); gsap.fromTo(form, {opacity:0, y:12, filter:'blur(8px)'}, {opacity:1, y:0, filter:'blur(0px)', duration:1.1, ease:'power2.out', delay:.1, clearProps:'filter,transform'}); }
     if (!bot) bot = makeMascot($('#lgBot'), {dist:5.3, fps:40});
     if (bot) setTimeout(() => { bot.set('wave', 2); bot.boing(2); }, 450);
@@ -2447,9 +2460,9 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
     const bad = (i, msg) => { err.textContent = msg; i.setAttribute('aria-invalid', 'true'); i.focus(); if (bot) { bot.set('think', 1.4); bot.boing(1.2); } };
     if (name.length < 2) return bad(nm, t.eName);
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return bad(em, t.eEmail);
-    if (code === '+91' ? !/^[6-9]\d{9}$/.test(digits) : (digits.length < 7 || digits.length > 12)) return bad(ph, t.ePhone);
+    if (!(viaGoogle && !digits) && (code === '+91' ? !/^[6-9]\d{9}$/.test(digits) : (digits.length < 7 || digits.length > 12))) return bad(ph, t.ePhone);
     err.textContent = ''; go.disabled = true; go.textContent = t.wait;
-    const rec = {name, email, phone:code + ' ' + digits, lang:LANG, page:curRoute, ts:Date.now()}; store.set('tv-login', rec);
+    const rec = {name, email, phone:digits ? code + ' ' + digits : '', via:viaGoogle ? 'google' : 'form', lang:LANG, page:curRoute, ts:Date.now()}; viaGoogle = false; store.set('tv-login', rec);
     try { if (window.claude && claude.use) await Promise.race([(async () => { const db = await claude.use('db'), u = await claude.use('user'); const id = u && u.id ? await u.id() : null; if (db && id) { const prev = await db.doc('visitors/' + id).get().catch(() => null), old = prev && prev.exists ? prev.data() : {}; await db.doc('visitors/' + id).set(Object.assign({first:old.first || rec.ts}, rec)); } })(), new Promise(r => setTimeout(r, 1800))]); } catch(e2) {}
     stopTansy(); if (bot) { bot.set('cheer', 1.4); bot.sparkle(); }
     const r = go.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top);
