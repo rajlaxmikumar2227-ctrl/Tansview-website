@@ -1317,6 +1317,8 @@ body::before{opacity:.8}
 
 .lgate{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:110px 16px 90px;overflow-y:auto;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .lgate[hidden]{display:none}
+.mwho{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:18px;background:var(--card-2);border:1px solid var(--line-2);font-size:14.5px;color:var(--ink-2)}.mwho[hidden]{display:none}.mwho b{color:var(--ink)}.mwho small{color:var(--ink-3);font-size:13px}
+.mwho button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--ink);font:600 13px var(--f-body);cursor:pointer}
 .lggoogle{display:flex;justify-content:center;min-height:44px;margin:4px 0 2px;color-scheme:light}.lggoogle iframe{color-scheme:light}.lggoogle[hidden],.lgor[hidden]{display:none}
 .lgor{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:12.5px;margin:4px 0}.lgor::before,.lgor::after{content:'';flex:1;height:1px;background:var(--line-2)}
 .comlock{padding:34px 24px;display:grid;gap:12px;justify-items:center;text-align:center}.comlock[hidden]{display:none}
@@ -2447,10 +2449,11 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
     if (bot) setTimeout(() => { bot.set('wave', 2); bot.boing(2); }, 450);
   }
   function close(fast){ if (gate.hidden) return; if (fast || !hasG) { gate.hidden = true; return; } gsap.to(gate, {opacity:0, duration:.8, ease:'power2.inOut', onComplete:() => { gate.hidden = true; gate.style.opacity = ''; }}); }
-  addEventListener('tvroute', e => { if (need(e.detail) && (!logged() || memSec())) open(e.detail); else close(true); });
-  addEventListener('tvsec', e => { if (curRoute === 'course' && e.detail === 'members') open('course'); });
-  window.TVLogin = {open:() => open('course')};
-  { const nb = $('#navMem'); if (nb) nb.addEventListener('click', () => { if (location.hash === '#/course/members') { open('course'); jumpTo(null, true); } }); }
+  /* Tanveer: log in once. The login is remembered on this device until the person logs out. */
+  addEventListener('tvroute', e => { if (need(e.detail) && !logged()) open(e.detail); else close(true); });
+  addEventListener('tvsec', e => { if (curRoute === 'course' && e.detail === 'members' && !logged()) open('course'); });
+  window.TVLogin = {open:() => open('course'), logged, logout:() => { try { localStorage.removeItem('tv-login'); } catch(e) {} nm.value = em.value = ph.value = ''; dispatchEvent(new CustomEvent('tvlogin')); open('course'); }};
+  { const nb = $('#navMem'); if (nb) nb.addEventListener('click', () => { if (location.hash === '#/course/members') { if (!logged()) open('course'); jumpTo(null, true); } }); }
   addEventListener('tvlang', () => { if (!gate.hidden) texts(curRoute); });
   [nm, em, ph].forEach(i => { i.addEventListener('focus', () => { if (bot) bot.set('think', 1.2); }); i.addEventListener('input', () => i.removeAttribute('aria-invalid')); });
   ph.addEventListener('input', () => { ph.value = ph.value.replace(/[^\d ]/g, ''); });
@@ -2462,7 +2465,7 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return bad(em, t.eEmail);
     if (!(viaGoogle && !digits) && (code === '+91' ? !/^[6-9]\d{9}$/.test(digits) : (digits.length < 7 || digits.length > 12))) return bad(ph, t.ePhone);
     err.textContent = ''; go.disabled = true; go.textContent = t.wait;
-    const rec = {name, email, phone:digits ? code + ' ' + digits : '', via:viaGoogle ? 'google' : 'form', lang:LANG, page:curRoute, ts:Date.now()}; viaGoogle = false; store.set('tv-login', rec);
+    const rec = {name, email, phone:digits ? code + ' ' + digits : '', via:viaGoogle ? 'google' : 'form', lang:LANG, page:curRoute, ts:Date.now()}; viaGoogle = false; store.set('tv-login', rec); dispatchEvent(new CustomEvent('tvlogin'));
     try { if (window.claude && claude.use) await Promise.race([(async () => { const db = await claude.use('db'), u = await claude.use('user'); const id = u && u.id ? await u.id() : null; if (db && id) { const prev = await db.doc('visitors/' + id).get().catch(() => null), old = prev && prev.exists ? prev.data() : {}; await db.doc('visitors/' + id).set(Object.assign({first:old.first || rec.ts}, rec)); } })(), new Promise(r => setTimeout(r, 1800))]); } catch(e2) {}
     stopTansy(); if (bot) { bot.set('cheer', 1.4); bot.sparkle(); }
     const r = go.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top);
@@ -2669,15 +2672,22 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
   const closeSheet = () => { if (vpSheet) vpSheet.hidden = true; };
   if (vpSheet) { $('#vpX').addEventListener('click', closeSheet); vpSheet.addEventListener('click', e => { if (e.target === vpSheet) closeSheet(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && !vpSheet.hidden) closeSheet(); });
     $('#vpWa').addEventListener('click', () => setTimeout(closeSheet, 300));
-    $('#vpMem').addEventListener('click', () => { closeSheet(); if (location.hash === '#/course/members') { if (window.TVLogin) window.TVLogin.open(); jumpTo(null, true); } else location.hash = '#/course/members'; }); }
+    $('#vpMem').addEventListener('click', () => { closeSheet(); if (location.hash === '#/course/members') { if (window.TVLogin && !window.TVLogin.logged()) window.TVLogin.open(); jumpTo(null, true); } else location.hash = '#/course/members'; }); }
   function renderPreview(on){ const wrap = $('#vipPrev'), grid = $('#vpGrid'); if (!wrap || !grid) return; const show = !on || M.admin; wrap.hidden = !show; $('#vpAdm').hidden = !M.admin; if (!show) return;
     const ms = mods(), key = ms.map(m => m.id + ':' + m.title + ':' + m.ch).join('|'); if (grid.dataset.k === key) return; grid.dataset.k = key; grid.innerHTML = '';
     ms.forEach((m, k) => { const prem = m.ch === 'premium', b = el('button', 'vpcard'); b.type = 'button'; b.setAttribute('aria-label', 'Episode ' + (k + 1) + ', ' + (m.title || '') + ', locked. Get access');
       const th = el('div', 'vpth'); th.innerHTML = thumbSvg(k + 3) + '<span class="vptag' + (prem ? ' pr' : '') + '">' + (prem ? 'Premium' : 'VIP') + '</span><span class="vplock"><span>' + LOCKI + '</span>Tap to unlock</span>';
       const mt = el('div', 'vpmeta'); mt.append(el('small', null, 'Episode ' + (k + 1) + ' · ' + (prem ? 'Chapter 2' : 'Chapter 1')), el('b', null, m.title || 'Episode'), el('span', null, m.desc || ''));
       b.append(th, mt); b.addEventListener('click', () => openSheet(m, k)); grid.appendChild(b); }); }
+  function renderWho(){ const box = $('#memb .wrap'); if (!box) return; let w = $('#mWho'); const lg = store.get('tv-login', null);
+    if (!w) { w = el('div', 'mwho'); w.id = 'mWho'; box.insertBefore(w, box.firstChild); }
+    w.hidden = !(lg && lg.email); if (w.hidden) return; w.innerHTML = '';
+    const t = el('span'); t.append('Logged in as ', el('b', null, lg.name || lg.email), el('small', null, ' · ' + lg.email)); const out = el('button', null, 'Log out'); out.type = 'button';
+    out.addEventListener('click', () => { if (window.TVLogin) window.TVLogin.logout(); }); w.append(t, out); }
+  addEventListener('tvlogin', () => { renderWho(); render(); });
   /* ---------- rendering ---------- */
   function render(){
+    renderWho();
     const lg = store.get('tv-login', null) || {};
     const mis = !!(M.enrolled && !M.admin && M.enrolled.email && lg.email && String(lg.email).toLowerCase() !== String(M.enrolled.email).toLowerCase());
     const blocked = devBlocked() || mis, on = !!M.enrolled && !blocked; gate.hidden = !!M.enrolled; dash.hidden = !on;
