@@ -2231,7 +2231,7 @@ window.CT = (() => {
     const changed = t !== cur; cur = t; tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.ct === t)); Object.entries(panes).forEach(([k, p]) => { if (p) p.hidden = k !== t; });
     if (hasG) requestAnimationFrame(() => ScrollTrigger.refresh()); dispatchEvent(new CustomEvent('tvtab', {detail:t})); return changed; }
   tabs.forEach(b => b.addEventListener('click', () => { set(b.dataset.ct); try { history.replaceState(null, '', '#/course/' + cur); } catch(e) {} const w = $('.ctabs-wrap'); if (w && w.getBoundingClientRect().top < 60) jumpTo('ctTop', true); }));
-  const fromSec = sec => { set(sec || cur); if (sec === 'tasks') setTimeout(() => jumpTo('tasks', true), 260); if (sec === 'members') setTimeout(() => jumpTo('memb', true), 260); };
+  const fromSec = sec => { set(sec || cur); if (sec === 'tasks') setTimeout(() => jumpTo('tasks', true), 260); if (sec === 'members') setTimeout(() => jumpTo(null, true), 260); };
   addEventListener('tvroute', e => { if (e.detail === 'course') fromSec(parseRoute()[1]); });
   addEventListener('tvsec', e => { if (curRoute === 'course') fromSec(e.detail); });
   return {set, showAdmin(){ adminOn = true; tabs.forEach(b => { if (b.dataset.ct === 'admin') b.hidden = false; }); if (curRoute === 'course' && parseRoute()[1] === 'admin') set('admin'); }, get cur(){ return cur; }};
@@ -2450,7 +2450,7 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
   addEventListener('tvroute', e => { if (need(e.detail) && (!logged() || memSec())) open(e.detail); else close(true); });
   addEventListener('tvsec', e => { if (curRoute === 'course' && e.detail === 'members') open('course'); });
   window.TVLogin = {open:() => open('course')};
-  { const nb = $('#navMem'); if (nb) nb.addEventListener('click', () => { if (location.hash === '#/course/members') { open('course'); jumpTo('memb', true); } }); }
+  { const nb = $('#navMem'); if (nb) nb.addEventListener('click', () => { if (location.hash === '#/course/members') { open('course'); jumpTo(null, true); } }); }
   addEventListener('tvlang', () => { if (!gate.hidden) texts(curRoute); });
   [nm, em, ph].forEach(i => { i.addEventListener('focus', () => { if (bot) bot.set('think', 1.2); }); i.addEventListener('input', () => i.removeAttribute('aria-invalid')); });
   ph.addEventListener('input', () => { ph.value = ph.value.replace(/[^\d ]/g, ''); });
@@ -2466,7 +2466,7 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
     try { if (window.claude && claude.use) await Promise.race([(async () => { const db = await claude.use('db'), u = await claude.use('user'); const id = u && u.id ? await u.id() : null; if (db && id) { const prev = await db.doc('visitors/' + id).get().catch(() => null), old = prev && prev.exists ? prev.data() : {}; await db.doc('visitors/' + id).set(Object.assign({first:old.first || rec.ts}, rec)); } })(), new Promise(r => setTimeout(r, 1800))]); } catch(e2) {}
     stopTansy(); if (bot) { bot.set('cheer', 1.4); bot.sparkle(); }
     const r = go.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top);
-    setTimeout(() => { close(false); go.disabled = false; go.textContent = t.go; if (parseRoute()[1] === 'members') jumpTo('memb', true); }, 1100);
+    setTimeout(() => { close(false); go.disabled = false; go.textContent = t.go; jumpTo(null, true); }, 1100);
   });
   /* admin: list of everyone who logged in */
   const list = $('#lgList'), csvBtn = $('#lgCsv');
@@ -2669,7 +2669,7 @@ function afterGate(){ if (!store.get('tv-toured', false)) { setTimeout(() => Tou
   const closeSheet = () => { if (vpSheet) vpSheet.hidden = true; };
   if (vpSheet) { $('#vpX').addEventListener('click', closeSheet); vpSheet.addEventListener('click', e => { if (e.target === vpSheet) closeSheet(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && !vpSheet.hidden) closeSheet(); });
     $('#vpWa').addEventListener('click', () => setTimeout(closeSheet, 300));
-    $('#vpMem').addEventListener('click', () => { closeSheet(); if (location.hash === '#/course/members') { if (window.TVLogin) window.TVLogin.open(); jumpTo('memb', true); } else location.hash = '#/course/members'; }); }
+    $('#vpMem').addEventListener('click', () => { closeSheet(); if (location.hash === '#/course/members') { if (window.TVLogin) window.TVLogin.open(); jumpTo(null, true); } else location.hash = '#/course/members'; }); }
   function renderPreview(on){ const wrap = $('#vipPrev'), grid = $('#vpGrid'); if (!wrap || !grid) return; const show = !on || M.admin; wrap.hidden = !show; $('#vpAdm').hidden = !M.admin; if (!show) return;
     const ms = mods(), key = ms.map(m => m.id + ':' + m.title + ':' + m.ch).join('|'); if (grid.dataset.k === key) return; grid.dataset.k = key; grid.innerHTML = '';
     ms.forEach((m, k) => { const prem = m.ch === 'premium', b = el('button', 'vpcard'); b.type = 'button'; b.setAttribute('aria-label', 'Episode ' + (k + 1) + ', ' + (m.title || '') + ', locked. Get access');
